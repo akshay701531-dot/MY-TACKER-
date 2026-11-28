@@ -1,0 +1,1494 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Time & Habit Matrix</title>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#0b0f19',
+            card: '#131a2a',
+            cardHover: '#192238',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base Obsidian Styling & Ambient Background Glow */
+    body {
+      background-color: #0b0f19;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(99, 102, 241, 0.12) 0%, transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.10) 0%, transparent 35%),
+        radial-gradient(circle at 50% 95%, rgba(245, 158, 11, 0.06) 0%, transparent 45%);
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Glassmorphic Card */
+    .glass-card {
+      background: rgba(19, 26, 42, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Custom Sleek Scrollbars (Especially for 30-Day Grid) */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d1322;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #28354f;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b4d70;
+    }
+
+    /* Glowing Emerald Checkbox for Time Table & 30-Day Matrix */
+    .matrix-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+      border-radius: 0.45rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .matrix-checkbox:hover {
+      border-color: rgba(16, 185, 129, 0.65);
+      transform: scale(1.06);
+    }
+    .matrix-checkbox:checked {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #34d399;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      animation: popCheck 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .matrix-checkbox:checked::after {
+      content: '';
+      width: 42%;
+      height: 24%;
+      border-left: 2.2px solid #042f2e;
+      border-bottom: 2.2px solid #042f2e;
+      transform: rotate(-45deg) translate(8%, -14%);
+      display: block;
+    }
+
+    @keyframes popCheck {
+      0% { transform: scale(0.82); }
+      60% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+
+    /* Task Row Strike-through Animation */
+    .task-done-text {
+      text-decoration: line-through;
+      color: #64748b;
+    }
+
+    /* Progress Ring Smooth Stroke */
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* Sticky Columns in 30-Day Grid */
+    .sticky-col-left {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+      background: rgba(19, 26, 42, 0.96);
+      backdrop-filter: blur(8px);
+      box-shadow: 4px 0 12px -4px rgba(0, 0, 0, 0.5);
+    }
+    .sticky-col-right {
+      position: sticky;
+      right: 0;
+      z-index: 20;
+      background: rgba(19, 26, 42, 0.96);
+      backdrop-filter: blur(8px);
+      box-shadow: -4px 0 12px -4px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Toast Slide Animation */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-animate {
+      animation: toastIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Main Container -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">
+            Daily Time & Habit Matrix
+          </h1>
+        </div>
+        <p id="currentDateDisplay" class="text-sm text-slate-400 font-medium pl-0.5 flex items-center gap-2">
+          <!-- Populated dynamically via JS -->
+        </p>
+      </div>
+
+      <!-- Header Controls: Weekday/Weekend Toggle & Export CSV -->
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Schedule Mode Toggle -->
+        <div class="inline-flex items-center p-1 rounded-xl bg-[#131a2a] border border-slate-800/90 shadow-inner" role="group" aria-label="Schedule Mode">
+          <button id="btnWeekday" onclick="setScheduleMode('weekday')" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200">
+            Weekday
+          </button>
+          <button id="btnWeekend" onclick="setScheduleMode('weekend')" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200">
+            Weekend
+          </button>
+        </div>
+
+        <!-- Export CSV Button -->
+        <button onclick="exportCSV()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/80 hover:bg-slate-700/90 text-slate-200 border border-slate-700/80 transition-all duration-200 hover:border-emerald-500/40 active:scale-95">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Export CSV
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== TOP DASHBOARD STAT CARDS ==================== -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+
+      <!-- Card 1: Today's Progress (Circular SVG Ring) -->
+      <div class="glass-card rounded-2xl p-5 flex items-center justify-between gap-4 hover:border-emerald-500/30 transition-colors">
+        <div class="space-y-1.5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Today's Progress</span>
+          <div class="flex items-baseline gap-2">
+            <span id="statTodayPercent" class="text-3xl font-extrabold text-white">0%</span>
+            <span id="statTodayFraction" class="text-xs font-medium text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">0 / 0 blocks</span>
+          </div>
+          <p id="statTodaySubtitle" class="text-xs text-slate-400">Weekday routine active</p>
+        </div>
+
+        <div class="relative w-20 h-20 flex-shrink-0 flex items-center justify-center">
+          <svg class="w-20 h-20" viewBox="0 0 84 84">
+            <defs>
+              <linearGradient id="emeraldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#34d399" />
+                <stop offset="100%" stop-color="#10b981" />
+              </linearGradient>
+            </defs>
+            <circle cx="42" cy="42" r="34" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="7" />
+            <circle id="todayProgressRing" class="progress-ring-circle" cx="42" cy="42" r="34" fill="none" stroke="url(#emeraldGrad)" stroke-width="7" stroke-linecap="round" stroke-dasharray="213.628" stroke-dashoffset="213.628" />
+          </svg>
+          <span id="ringInnerIcon" class="absolute text-emerald-400">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <!-- Card 2: Habit Consistency Score & Streak -->
+      <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-3 hover:border-indigo-500/30 transition-colors">
+        <div class="flex items-start justify-between">
+          <div class="space-y-1">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Habit Consistency</span>
+            <div class="flex items-baseline gap-2">
+              <span id="statHabitScore" class="text-3xl font-extrabold text-white">0%</span>
+              <span class="text-xs text-slate-400">30-day score</span>
+            </div>
+          </div>
+          <!-- Streak Badge -->
+          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-400">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M12.395 2.553a1 1 0 00-1.45-.385c-.345.23-.614.558-.822.88-.214.33-.403.713-.57 1.116-.334.804-.614 1.768-.84 2.734a31.365 31.365 0 00-.613 3.58 2.64 2.64 0 01-.945-1.067c-.328-.68-.398-1.534-.398-2.654A1 1 0 005.05 6.05 6.981 6.981 0 003 11a7 7 0 1011.95-4.95c-.592-.591-.98-.985-1.348-1.467-.363-.476-.724-1.063-1.207-2.03zM12.12 15.12A3 3 0 017 13s.879.5 2.5.5c0-1 .5-4 1.25-4.5.5 1 .786 1.293 1.371 1.879A2.99 2.99 0 0113 13a2.99 2.99 0 01-.879 2.121z" clip-rule="evenodd" />
+            </svg>
+            <span id="statStreak" class="text-xs font-bold">0d Streak</span>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="w-full h-2 rounded-full bg-slate-800/90 overflow-hidden">
+            <div id="statHabitBar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span id="statTotalTicks">0 checks completed</span>
+            <span id="statActiveHabits">7 core habits</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: Daily Time Allocation Stacked Bar -->
+      <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-3 hover:border-amber-500/30 transition-colors">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Daily Time Allocation</span>
+          <span id="statTotalHours" class="text-xs font-bold text-slate-200 bg-slate-800 px-2.5 py-0.5 rounded-full">24.0h planned</span>
+        </div>
+
+        <!-- Stacked Bar -->
+        <div id="allocationBar" class="w-full h-3.5 rounded-full bg-slate-800/90 overflow-hidden flex gap-0.5 p-0.5">
+          <!-- Segments populated dynamically -->
+        </div>
+
+        <!-- Color-Coded Legend -->
+        <div id="allocationLegend" class="flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-slate-300">
+          <!-- Legend items populated dynamically -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB NAVIGATION ==================== -->
+    <nav class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-800/80 pb-3">
+      <div class="inline-flex p-1 rounded-xl bg-[#131a2a] border border-slate-800/90 self-start">
+        <button id="tabBtnTimetable" onclick="switchTab('timetable')" class="flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Daily Time Table
+        </button>
+        <button id="tabBtnHabits" onclick="switchTab('habits')" class="flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+          30-Day Consistency Grid
+        </button>
+      </div>
+
+      <!-- Contextual Quick Actions -->
+      <div id="timetableActions" class="flex items-center gap-2.5">
+        <button onclick="openConfirmModal('resetCheckboxes')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70 transition-all active:scale-95">
+          <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Reset Checkboxes
+        </button>
+        <button onclick="openAddBlockModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 shadow-lg shadow-emerald-500/20 transition-all active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          Add Time Block
+        </button>
+      </div>
+
+      <div id="habitsActions" class="hidden flex items-center gap-2.5">
+        <button onclick="openConfirmModal('clearGrid')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70 transition-all active:scale-95">
+          <svg class="w-3.5 h-3.5 text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+          Reset 30-Day Ticks
+        </button>
+      </div>
+    </nav>
+
+    <!-- ==================== TAB 1: DAILY TIME TABLE ==================== -->
+    <main id="panelTimetable" class="space-y-4">
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800/90 bg-slate-900/50 text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
+                <th class="py-3.5 pl-5 pr-3 w-14 text-center">Done</th>
+                <th class="py-3.5 px-3 min-w-[165px]">Time Slot</th>
+                <th class="py-3.5 px-3 min-w-[260px]">Task / Activity</th>
+                <th class="py-3.5 px-3 min-w-[140px]">Category</th>
+                <th class="py-3.5 px-3 min-w-[90px]">Duration</th>
+                <th class="py-3.5 pl-3 pr-5 w-28 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="timetableBody" class="divide-y divide-slate-800/60 text-sm">
+              <!-- Populated dynamically via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Empty State -->
+        <div id="timetableEmpty" class="hidden py-12 text-center space-y-2">
+          <p class="text-slate-400 text-sm">No time blocks scheduled yet.</p>
+          <button onclick="openAddBlockModal()" class="text-emerald-400 hover:text-emerald-300 text-sm font-semibold">+ Add your first time block</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 2: 30-DAY CONSISTENCY GRID ==================== -->
+    <section id="panelHabits" class="hidden space-y-5">
+
+      <!-- Live Momentum Line Chart Card -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#10b981]"></span>
+              30-Day Daily Momentum
+            </h2>
+            <p class="text-xs text-slate-400">Live percentage of daily habits completed from Day 1 to Day 30</p>
+          </div>
+          <div id="chartHoverInfo" class="text-xs font-medium text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full self-start sm:self-auto">
+            Hover or tap chart for daily stats
+          </div>
+        </div>
+
+        <!-- Responsive Canvas Wrapper -->
+        <div id="chartContainer" class="relative w-full h-48 sm:h-56">
+          <canvas id="momentumChart" class="w-full h-full block"></canvas>
+        </div>
+      </div>
+
+      <!-- Add New Habit Bar -->
+      <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div class="relative flex-1">
+          <input
+            id="newHabitInput"
+            type="text"
+            maxlength="48"
+            placeholder="Add a new daily habit (e.g., 3L Water Intake, Read 20 mins)..."
+            class="w-full bg-slate-900/80 border border-slate-700/80 focus:border-emerald-500/70 focus:ring-2 focus:ring-emerald-500/20 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition-all"
+            onkeydown="if(event.key === 'Enter') addCustomHabit()"
+          />
+        </div>
+        <button onclick="addCustomHabit()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 shadow-lg shadow-indigo-500/20 transition-all active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          Add Habit
+        </button>
+      </div>
+
+      <!-- Viral 30-Day Interactive Matrix Table -->
+      <div class="glass-card rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr id="habitGridHeader" class="border-b border-slate-800/90 bg-slate-900/60 text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
+                <!-- Populated dynamically: Habit Name | D1..D30 | Progress -->
+              </tr>
+            </thead>
+            <tbody id="habitGridBody" class="divide-y divide-slate-800/60 text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Footer Note -->
+    <footer class="text-center text-xs text-slate-500 pt-2 pb-6">
+      All schedules, edits, and 30-day progress are automatically saved locally on your device.
+    </footer>
+
+  </div>
+
+  <!-- ==================== MODAL: ADD TIME BLOCK ==================== -->
+  <div id="addBlockModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass-card rounded-2xl w-full max-w-md p-6 space-y-5 border border-slate-700/80 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">Add Time Block</h3>
+        <button onclick="closeAddBlockModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="addBlockForm" onsubmit="handleAddBlockSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Time Slot</label>
+          <input id="modalTimeSlot" type="text" required placeholder="e.g., 04:30 PM - 05:30 PM" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Task / Activity</label>
+          <input id="modalTaskName" type="text" required placeholder="e.g., Deep Focus Coding Session" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Category</label>
+            <select id="modalCategory" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:border-emerald-500 outline-none">
+              <option value="College">College</option>
+              <option value="Fitness">Fitness</option>
+              <option value="Study & Skills">Study & Skills</option>
+              <option value="Nutrition & Care">Nutrition & Care</option>
+              <option value="Rest">Rest</option>
+              <option value="Sleep">Sleep</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Duration</label>
+            <input id="modalDuration" type="text" required placeholder="e.g., 1h 30m or 45m" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeAddBlockModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 transition-colors">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 shadow-lg shadow-emerald-500/20 transition-all">
+            Save Block
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMATION DIALOG ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass-card rounded-2xl w-full max-w-sm p-6 space-y-4 border border-slate-700/80 shadow-2xl">
+      <h3 id="confirmTitle" class="text-base font-bold text-white">Confirm Action</h3>
+      <p id="confirmMessage" class="text-sm text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2.5 pt-1">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 transition-colors">
+          Cancel
+        </button>
+        <button id="confirmActionBtn" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 transition-colors">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    /* =========================================================================
+       1. CONSTANTS, CATEGORY STYLING & DEFAULT DATA
+       ========================================================================= */
+    const STORAGE_KEY = 'daily_time_habit_matrix_v1';
+
+    const CATEGORY_CONFIG = {
+      'College': {
+        badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
+        dot: '#6366f1',
+        group: 'College'
+      },
+      'Fitness': {
+        badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        dot: '#10b981',
+        group: 'Fitness'
+      },
+      'Study & Skills': {
+        badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        dot: '#f59e0b',
+        group: 'Study/Skills'
+      },
+      'Nutrition & Care': {
+        badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+        dot: '#f43f5e',
+        group: 'Nutrition & Care'
+      },
+      'Rest': {
+        badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+        dot: '#64748b',
+        group: 'Sleep/Rest'
+      },
+      'Sleep': {
+        badge: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+        dot: '#8b5cf6',
+        group: 'Sleep/Rest'
+      }
+    };
+
+    const ALLOCATION_GROUPS = [
+      { key: 'College', label: 'College', color: '#6366f1' },
+      { key: 'Fitness', label: 'Fitness', color: '#10b981' },
+      { key: 'Study/Skills', label: 'Study/Skills', color: '#f59e0b' },
+      { key: 'Nutrition & Care', label: 'Nutrition & Care', color: '#f43f5e' },
+      { key: 'Sleep/Rest', label: 'Sleep/Rest', color: '#8b5cf6' }
+    ];
+
+    const DEFAULT_WEEKDAY_BLOCKS = [
+      { id: 'wd-1', time: '05:15 AM - 05:45 AM', task: 'Morning Tendon Conditioning (Mon/Wed/Fri) or Stretch', category: 'Fitness', duration: '30m', done: false },
+      { id: 'wd-2', time: '05:45 AM - 06:30 AM', task: 'High-Protein Breakfast & Morning Skincare/SPF', category: 'Nutrition & Care', duration: '45m', done: false },
+      { id: 'wd-3', time: '06:30 AM - 06:30 PM', task: 'Commute & College Classes / Practicals (Packed Snacks)', category: 'College', duration: '12h', done: false },
+      { id: 'wd-4', time: '06:30 PM - 07:00 PM', task: 'Return Home & Decompress', category: 'Rest', duration: '30m', done: false },
+      { id: 'wd-5', time: '07:00 PM - 07:50 PM', task: 'Evening Home Strength & Calisthenics Workout', category: 'Fitness', duration: '50m', done: false },
+      { id: 'wd-6', time: '07:50 PM - 08:30 PM', task: 'Post-Workout Protein Dinner', category: 'Nutrition & Care', duration: '40m', done: false },
+      { id: 'wd-7', time: '08:30 PM - 09:30 PM', task: 'College Revision & Skill Practice (Excel / Freelance)', category: 'Study & Skills', duration: '1h', done: false },
+      { id: 'wd-8', time: '09:30 PM - 10:00 PM', task: 'Night Skincare, Lip Care & Pack Bag', category: 'Nutrition & Care', duration: '30m', done: false },
+      { id: 'wd-9', time: '10:00 PM - 05:15 AM', task: 'Recovery Sleep (7+ hrs target)', category: 'Sleep', duration: '7h 15m', done: false }
+    ];
+
+    const DEFAULT_WEEKEND_BLOCKS = [
+      { id: 'we-1', time: '06:30 AM - 07:15 AM', task: 'Wake Up, Mobility & Tendon Work', category: 'Fitness', duration: '45m', done: false },
+      { id: 'we-2', time: '07:15 AM - 08:00 AM', task: 'High-Protein Breakfast & Skincare', category: 'Nutrition & Care', duration: '45m', done: false },
+      { id: 'we-3', time: '09:00 AM - 11:30 AM', task: 'Deep Study & Coursework Revision', category: 'Study & Skills', duration: '2h 30m', done: false },
+      { id: 'we-4', time: '01:00 PM - 02:00 PM', task: 'High-Protein Lunch & Rest', category: 'Nutrition & Care', duration: '1h', done: false },
+      { id: 'we-5', time: '03:00 PM - 05:00 PM', task: 'Skill Building (Excel / Medical Transcription)', category: 'Study & Skills', duration: '2h', done: false },
+      { id: 'we-6', time: '05:30 PM - 06:30 PM', task: 'Evening Home Strength Workout', category: 'Fitness', duration: '1h', done: false },
+      { id: 'we-7', time: '08:00 PM - 09:00 PM', task: 'Dinner & Family/Friends Time', category: 'Rest', duration: '1h', done: false },
+      { id: 'we-8', time: '10:00 PM - 06:30 AM', task: 'Recovery Sleep', category: 'Sleep', duration: '8h 30m', done: false }
+    ];
+
+    const DEFAULT_HABITS = [
+      { id: 'h-1', name: 'Wake Up On Time', days: Array(30).fill(false) },
+      { id: 'h-2', name: 'Morning Tendon / Mobility', days: Array(30).fill(false) },
+      { id: 'h-3', name: 'Evening Strength Workout', days: Array(30).fill(false) },
+      { id: 'h-4', name: 'Full Protein & Meal Plan', days: Array(30).fill(false) },
+      { id: 'h-5', name: 'Study / Skill Practice', days: Array(30).fill(false) },
+      { id: 'h-6', name: 'Skincare & Lip Care', days: Array(30).fill(false) },
+      { id: 'h-7', name: '7+ Hours Sleep', days: Array(30).fill(false) }
+    ];
+
+    /* =========================================================================
+       2. APPLICATION STATE & LOCALSTORAGE PERSISTENCE
+       ========================================================================= */
+    let appState = {
+      scheduleMode: 'weekday', // 'weekday' | 'weekend'
+      activeTab: 'timetable',  // 'timetable' | 'habits'
+      schedules: {
+        weekday: JSON.parse(JSON.stringify(DEFAULT_WEEKDAY_BLOCKS)),
+        weekend: JSON.parse(JSON.stringify(DEFAULT_WEEKEND_BLOCKS))
+      },
+      habits: JSON.parse(JSON.stringify(DEFAULT_HABITS))
+    };
+
+    let editingBlockId = null; // Tracks inline-edited row ID
+    let pendingConfirmAction = null;
+    let chartHoverDayIndex = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.schedules && parsed.habits) {
+            appState = parsed;
+          }
+        } else {
+          // Auto-select weekend if today is Saturday (6) or Sunday (0)
+          const dayOfWeek = new Date().getDay();
+          appState.scheduleMode = (dayOfWeek === 0 || dayOfWeek === 6) ? 'weekend' : 'weekday';
+        }
+      } catch (err) {
+        console.warn('Could not load saved state, using defaults:', err);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.warn('Could not persist state to localStorage:', err);
+      }
+    }
+
+    /* =========================================================================
+       3. UTILITY HELPERS
+       ========================================================================= */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Parses duration strings like "30m", "1h", "7h 15m", "2.5h" into total hours (float).
+     */
+    function parseDurationToHours(str) {
+      if (!str) return 0;
+      const clean = str.toLowerCase().trim();
+      let totalHours = 0;
+
+      const hourMatch = clean.match(/(\d+(?:\.\d+)?)\s*h/);
+      const minMatch = clean.match(/(\d+(?:\.\d+)?)\s*m/);
+
+      if (hourMatch) totalHours += parseFloat(hourMatch[1]);
+      if (minMatch) totalHours += parseFloat(minMatch[1]) / 60;
+
+      // Fallback if user only enters a number
+      if (!hourMatch && !minMatch) {
+        const num = parseFloat(clean);
+        if (!isNaN(num)) totalHours = num;
+      }
+      return totalHours;
+    }
+
+    function formatHoursCompact(hours) {
+      if (hours <= 0) return '0h';
+      const rounded = Math.round(hours * 10) / 10;
+      return `${rounded}h`;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const accent = type === 'success'
+        ? 'border-emerald-500/40 bg-[#0f1f1c]/95 text-emerald-200'
+        : 'border-indigo-500/40 bg-[#131a2a]/95 text-slate-200';
+
+      toast.className = `toast-animate pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-xl border ${accent} shadow-xl text-xs sm:text-sm font-medium backdrop-blur-md`;
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full ${type === 'success' ? 'bg-emerald-400' : 'bg-indigo-400'}"></span>
+        <span>${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2400);
+    }
+
+    /* =========================================================================
+       4. HEADER, TABS & DASHBOARD STATS RENDERING
+       ========================================================================= */
+    function renderHeaderDate() {
+      const now = new Date();
+      const formatted = now.toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+      });
+      document.getElementById('currentDateDisplay').innerHTML = `
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>${formatted}</span>
+      `;
+    }
+
+    function setScheduleMode(mode) {
+      appState.scheduleMode = mode;
+      editingBlockId = null;
+      saveState();
+      updateModeButtons();
+      renderTimetable();
+      renderDashboardStats();
+      showToast(`Switched to ${mode === 'weekday' ? 'Weekday' : 'Weekend'} schedule`, 'info');
+    }
+
+    function updateModeButtons() {
+      const btnWd = document.getElementById('btnWeekday');
+      const btnWe = document.getElementById('btnWeekend');
+
+      const activeCls = 'bg-indigo-600 text-white shadow-md shadow-indigo-500/25';
+      const inactiveCls = 'text-slate-400 hover:text-slate-200';
+
+      btnWd.className = `px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 ${appState.scheduleMode === 'weekday' ? activeCls : inactiveCls}`;
+      btnWe.className = `px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 ${appState.scheduleMode === 'weekend' ? activeCls : inactiveCls}`;
+    }
+
+    function switchTab(tab) {
+      appState.activeTab = tab;
+      saveState();
+
+      const btnT = document.getElementById('tabBtnTimetable');
+      const btnH = document.getElementById('tabBtnHabits');
+      const panelT = document.getElementById('panelTimetable');
+      const panelH = document.getElementById('panelHabits');
+      const actionsT = document.getElementById('timetableActions');
+      const actionsH = document.getElementById('habitsActions');
+
+      const activeTabCls = 'bg-slate-800 text-white shadow-sm border border-slate-700/80';
+      const inactiveTabCls = 'text-slate-400 hover:text-slate-200 border border-transparent';
+
+      if (tab === 'timetable') {
+        btnT.className = `flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${activeTabCls}`;
+        btnH.className = `flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${inactiveTabCls}`;
+        panelT.classList.remove('hidden');
+        panelH.classList.add('hidden');
+        actionsT.classList.remove('hidden');
+        actionsH.classList.add('hidden');
+      } else {
+        btnH.className = `flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${activeTabCls}`;
+        btnT.className = `flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${inactiveTabCls}`;
+        panelH.classList.remove('hidden');
+        panelT.classList.add('hidden');
+        actionsH.classList.remove('hidden');
+        actionsT.classList.add('hidden');
+
+        // Draw momentum chart after layout becomes visible
+        requestAnimationFrame(() => drawMomentumChart());
+      }
+    }
+
+    function renderDashboardStats() {
+      // --- 1. Today's Progress Ring ---
+      const blocks = appState.schedules[appState.scheduleMode] || [];
+      const totalBlocks = blocks.length;
+      const doneBlocks = blocks.filter(b => b.done).length;
+      const todayPct = totalBlocks > 0 ? Math.round((doneBlocks / totalBlocks) * 100) : 0;
+
+      document.getElementById('statTodayPercent').textContent = `${todayPct}%`;
+      document.getElementById('statTodayFraction').textContent = `${doneBlocks} / ${totalBlocks} blocks`;
+      document.getElementById('statTodaySubtitle').textContent =
+        appState.scheduleMode === 'weekday' ? 'Weekday routine active' : 'Weekend routine active';
+
+      const circumference = 2 * Math.PI * 34; // r = 34
+      const offset = circumference - (todayPct / 100) * circumference;
+      const ring = document.getElementById('todayProgressRing');
+      ring.style.strokeDasharray = `${circumference}`;
+      ring.style.strokeDashoffset = `${offset}`;
+
+      // --- 2. Habit Consistency Score & Active Streak ---
+      const habits = appState.habits || [];
+      const totalCells = habits.length * 30;
+      let totalTicks = 0;
+
+      // Track daily completion count for streak calculation
+      const dailyCompletedCounts = Array(30).fill(0);
+      habits.forEach(h => {
+        h.days.forEach((checked, idx) => {
+          if (checked) {
+            totalTicks++;
+            dailyCompletedCounts[idx]++;
+          }
+        });
+      });
+
+      const habitPct = totalCells > 0 ? Math.round((totalTicks / totalCells) * 100) : 0;
+
+      // Active streak: find the latest day with at least 1 habit checked, count consecutive active days backwards
+      let streak = 0;
+      let latestActiveDay = -1;
+      for (let d = 29; d >= 0; d--) {
+        if (dailyCompletedCounts[d] > 0) {
+          latestActiveDay = d;
+          break;
+        }
+      }
+      if (latestActiveDay !== -1) {
+        for (let d = latestActiveDay; d >= 0; d--) {
+          if (dailyCompletedCounts[d] > 0) {
+            streak++;
+          } else {
+            break;
+          }
+        }
+      }
+
+      document.getElementById('statHabitScore').textContent = `${habitPct}%`;
+      document.getElementById('statHabitBar').style.width = `${habitPct}%`;
+      document.getElementById('statStreak').textContent = `${streak}d Streak`;
+      document.getElementById('statTotalTicks').textContent = `${totalTicks} / ${totalCells} checks`;
+      document.getElementById('statActiveHabits').textContent = `${habits.length} core habit${habits.length === 1 ? '' : 's'}`;
+
+      // --- 3. Daily Time Allocation Stacked Bar ---
+      const groupHours = {
+        'College': 0,
+        'Fitness': 0,
+        'Study/Skills': 0,
+        'Nutrition & Care': 0,
+        'Sleep/Rest': 0
+      };
+
+      let totalPlannedHours = 0;
+      blocks.forEach(b => {
+        const hrs = parseDurationToHours(b.duration);
+        const cfg = CATEGORY_CONFIG[b.category] || { group: 'Sleep/Rest' };
+        groupHours[cfg.group] = (groupHours[cfg.group] || 0) + hrs;
+        totalPlannedHours += hrs;
+      });
+
+      document.getElementById('statTotalHours').textContent = `${formatHoursCompact(totalPlannedHours)} planned`;
+
+      const barEl = document.getElementById('allocationBar');
+      const legendEl = document.getElementById('allocationLegend');
+      barEl.innerHTML = '';
+      legendEl.innerHTML = '';
+
+      ALLOCATION_GROUPS.forEach(g => {
+        const hrs = groupHours[g.key] || 0;
+        if (hrs > 0 && totalPlannedHours > 0) {
+          const pct = (hrs / totalPlannedHours) * 100;
+          const seg = document.createElement('div');
+          seg.style.width = `${pct}%`;
+          seg.style.backgroundColor = g.color;
+          seg.className = 'h-full rounded-full transition-all duration-500';
+          seg.title = `${g.label}: ${formatHoursCompact(hrs)} (${Math.round(pct)}%)`;
+          barEl.appendChild(seg);
+        }
+
+        // Show legend item if hours > 0
+        if (hrs > 0) {
+          const item = document.createElement('div');
+          item.className = 'flex items-center gap-1.5';
+          item.innerHTML = `
+            <span class="w-2 h-2 rounded-full flex-shrink-0" style="background:${g.color}"></span>
+            <span class="text-slate-400">${g.label}</span>
+            <span class="font-semibold text-slate-200">${formatHoursCompact(hrs)}</span>
+          `;
+          legendEl.appendChild(item);
+        }
+      });
+
+      if (totalPlannedHours === 0) {
+        legendEl.innerHTML = '<span class="text-slate-500">Add time blocks to see allocation</span>';
+      }
+    }
+
+    /* =========================================================================
+       5. TAB 1: DAILY TIME TABLE LOGIC (CRUD & INLINE EDIT)
+       ========================================================================= */
+    function renderTimetable() {
+      const tbody = document.getElementById('timetableBody');
+      const emptyEl = document.getElementById('timetableEmpty');
+      const blocks = appState.schedules[appState.scheduleMode] || [];
+
+      tbody.innerHTML = '';
+      if (blocks.length === 0) {
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      blocks.forEach(block => {
+        const tr = document.createElement('tr');
+        const isEditing = editingBlockId === block.id;
+
+        if (isEditing) {
+          // Inline Edit Row
+          tr.className = 'bg-slate-800/60 transition-colors';
+          tr.innerHTML = `
+            <td class="py-3 pl-5 pr-3 text-center">
+              <input type="checkbox" class="matrix-checkbox w-5 h-5" ${block.done ? 'checked' : ''} onchange="toggleBlockDone('${block.id}')" />
+            </td>
+            <td class="py-3 px-3">
+              <input id="edit-time-${block.id}" type="text" value="${escapeHtml(block.time)}" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-emerald-500 outline-none" />
+            </td>
+            <td class="py-3 px-3">
+              <input id="edit-task-${block.id}" type="text" value="${escapeHtml(block.task)}" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-emerald-500 outline-none" />
+            </td>
+            <td class="py-3 px-3">
+              <select id="edit-cat-${block.id}" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white focus:border-emerald-500 outline-none">
+                ${Object.keys(CATEGORY_CONFIG).map(cat =>
+                  `<option value="${cat}" ${block.category === cat ? 'selected' : ''}>${cat}</option>`
+                ).join('')}
+              </select>
+            </td>
+            <td class="py-3 px-3">
+              <input id="edit-dur-${block.id}" type="text" value="${escapeHtml(block.duration)}" class="w-20 bg-slate-900 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white focus:border-emerald-500 outline-none" />
+            </td>
+            <td class="py-3 pl-3 pr-5 text-right whitespace-nowrap space-x-1">
+              <button onclick="saveInlineEdit('${block.id}')" class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">Save</button>
+              <button onclick="cancelInlineEdit()" class="inline-flex items-center px-2 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 transition-colors">Cancel</button>
+            </td>
+          `;
+        } else {
+          // Standard Display Row
+          const catStyle = (CATEGORY_CONFIG[block.category] || CATEGORY_CONFIG['Rest']).badge;
+          tr.className = `group transition-all duration-200 hover:bg-slate-800/40 ${block.done ? 'bg-emerald-950/15' : ''}`;
+          tr.innerHTML = `
+            <td class="py-3.5 pl-5 pr-3 text-center">
+              <input
+                type="checkbox"
+                aria-label="Mark ${escapeHtml(block.task)} complete"
+                class="matrix-checkbox w-5 h-5"
+                ${block.done ? 'checked' : ''}
+                onchange="toggleBlockDone('${block.id}')"
+              />
+            </td>
+            <td class="py-3.5 px-3 font-mono text-xs font-medium whitespace-nowrap ${block.done ? 'text-slate-500' : 'text-slate-300'}">
+              ${escapeHtml(block.time)}
+            </td>
+            <td class="py-3.5 px-3 font-medium transition-colors ${block.done ? 'task-done-text' : 'text-slate-100'}">
+              ${escapeHtml(block.task)}
+            </td>
+            <td class="py-3.5 px-3 whitespace-nowrap">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold border ${catStyle} ${block.done ? 'opacity-60' : ''}">
+                ${escapeHtml(block.category)}
+              </span>
+            </td>
+            <td class="py-3.5 px-3 whitespace-nowrap">
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-800/80 text-slate-300">
+                ${escapeHtml(block.duration)}
+              </span>
+            </td>
+            <td class="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1 opacity-85 sm:opacity-60 group-hover:opacity-100 transition-opacity">
+                <button onclick="startInlineEdit('${block.id}')" title="Edit row" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-300 hover:bg-indigo-500/15 transition-colors">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                </button>
+                <button onclick="deleteBlock('${block.id}')" title="Delete row" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 transition-colors">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            </td>
+          `;
+        }
+        tbody.appendChild(tr);
+      });
+    }
+
+    function toggleBlockDone(id) {
+      const blocks = appState.schedules[appState.scheduleMode];
+      const target = blocks.find(b => b.id === id);
+      if (!target) return;
+      target.done = !target.done;
+      saveState();
+      renderTimetable();
+      renderDashboardStats();
+    }
+
+    function startInlineEdit(id) {
+      editingBlockId = id;
+      renderTimetable();
+    }
+
+    function cancelInlineEdit() {
+      editingBlockId = null;
+      renderTimetable();
+    }
+
+    function saveInlineEdit(id) {
+      const blocks = appState.schedules[appState.scheduleMode];
+      const target = blocks.find(b => b.id === id);
+      if (!target) return;
+
+      const timeVal = document.getElementById(`edit-time-${id}`).value.trim();
+      const taskVal = document.getElementById(`edit-task-${id}`).value.trim();
+      const catVal = document.getElementById(`edit-cat-${id}`).value;
+      const durVal = document.getElementById(`edit-dur-${id}`).value.trim();
+
+      if (!timeVal || !taskVal || !durVal) {
+        showToast('Please fill in Time Slot, Task, and Duration', 'info');
+        return;
+      }
+
+      target.time = timeVal;
+      target.task = taskVal;
+      target.category = catVal;
+      target.duration = durVal;
+
+      editingBlockId = null;
+      saveState();
+      renderTimetable();
+      renderDashboardStats();
+      showToast('Time block updated');
+    }
+
+    function deleteBlock(id) {
+      appState.schedules[appState.scheduleMode] = appState.schedules[appState.scheduleMode].filter(b => b.id !== id);
+      if (editingBlockId === id) editingBlockId = null;
+      saveState();
+      renderTimetable();
+      renderDashboardStats();
+      showToast('Time block removed', 'info');
+    }
+
+    /* Add Block Modal Controls */
+    function openAddBlockModal() {
+      document.getElementById('addBlockForm').reset();
+      const modal = document.getElementById('addBlockModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('modalTimeSlot').focus();
+    }
+
+    function closeAddBlockModal() {
+      const modal = document.getElementById('addBlockModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleAddBlockSubmit(e) {
+      e.preventDefault();
+      const time = document.getElementById('modalTimeSlot').value.trim();
+      const task = document.getElementById('modalTaskName').value.trim();
+      const category = document.getElementById('modalCategory').value;
+      const duration = document.getElementById('modalDuration').value.trim();
+
+      if (!time || !task || !duration) return;
+
+      appState.schedules[appState.scheduleMode].push({
+        id: 'blk-' + Date.now(),
+        time,
+        task,
+        category,
+        duration,
+        done: false
+      });
+
+      saveState();
+      closeAddBlockModal();
+      renderTimetable();
+      renderDashboardStats();
+      showToast('New time block added');
+    }
+
+    /* =========================================================================
+       6. TAB 2: 30-DAY CONSISTENCY GRID LOGIC
+       ========================================================================= */
+    function renderHabitGrid() {
+      const headerRow = document.getElementById('habitGridHeader');
+      const tbody = document.getElementById('habitGridBody');
+
+      // Build Header: Sticky Habit Name | Days 1..30 | Sticky Progress
+      let headerHtml = `<th class="sticky-col-left py-3.5 pl-5 pr-4 min-w-[205px] sm:min-w-[235px]">Core Habit</th>`;
+      for (let d = 1; d <= 30; d++) {
+        headerHtml += `<th class="py-3.5 px-1.5 text-center min-w-[34px] font-mono text-[11px] text-slate-400">D${d}</th>`;
+      }
+      headerHtml += `<th class="sticky-col-right py-3.5 pl-4 pr-5 min-w-[130px] text-right">Progress</th>`;
+      headerRow.innerHTML = headerHtml;
+
+      // Build Rows
+      tbody.innerHTML = '';
+      if (appState.habits.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="32" class="py-10 text-center text-slate-400 text-sm">
+              No habits tracked yet. Add a custom habit above to get started!
+            </td>
+          </tr>
+        `;
+        drawMomentumChart();
+        return;
+      }
+
+      appState.habits.forEach((habit) => {
+        const doneCount = habit.days.filter(Boolean).length;
+        const pct = Math.round((doneCount / 30) * 100);
+
+        const tr = document.createElement('tr');
+        tr.className = 'group hover:bg-slate-800/30 transition-colors';
+
+        let rowHtml = `
+          <td class="sticky-col-left py-3 pl-5 pr-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-medium text-slate-200 text-xs sm:text-sm truncate max-w-[155px] sm:max-w-[180px]" title="${escapeHtml(habit.name)}">
+                ${escapeHtml(habit.name)}
+              </span>
+              <button
+                onclick="deleteHabit('${habit.id}')"
+                title="Delete habit"
+                class="p-1 rounded-md text-slate-500 hover:text-rose-400 hover:bg-rose-500/15 opacity-75 sm:opacity-0 group-hover:opacity-100 transition-all flex-shrink-0"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </td>
+        `;
+
+        for (let d = 0; d < 30; d++) {
+          rowHtml += `
+            <td class="py-2.5 px-1 text-center">
+              <input
+                type="checkbox"
+                aria-label="${escapeHtml(habit.name)} Day ${d + 1}"
+                class="matrix-checkbox w-5 h-5"
+                ${habit.days[d] ? 'checked' : ''}
+                onchange="toggleHabitDay('${habit.id}', ${d})"
+              />
+            </td>
+          `;
+        }
+
+        rowHtml += `
+          <td class="sticky-col-right py-3 pl-4 pr-5">
+            <div class="flex items-center justify-end gap-2.5">
+              <div class="w-16 h-2 rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-300 transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+              <span class="font-mono text-xs font-bold w-9 text-right ${pct >= 70 ? 'text-emerald-400' : pct >= 40 ? 'text-amber-300' : 'text-slate-400'}">
+                ${pct}%
+              </span>
+            </div>
+          </td>
+        `;
+
+        tr.innerHTML = rowHtml;
+        tbody.appendChild(tr);
+      });
+
+      drawMomentumChart();
+    }
+
+    function toggleHabitDay(habitId, dayIndex) {
+      const habit = appState.habits.find(h => h.id === habitId);
+      if (!habit) return;
+      habit.days[dayIndex] = !habit.days[dayIndex];
+      saveState();
+      renderHabitGrid();
+      renderDashboardStats();
+    }
+
+    function addCustomHabit() {
+      const input = document.getElementById('newHabitInput');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('Enter a habit name first', 'info');
+        return;
+      }
+
+      appState.habits.push({
+        id: 'h-' + Date.now(),
+        name,
+        days: Array(30).fill(false)
+      });
+
+      input.value = '';
+      saveState();
+      renderHabitGrid();
+      renderDashboardStats();
+      showToast(`Added "${name}" to 30-day grid`);
+    }
+
+    function deleteHabit(habitId) {
+      appState.habits = appState.habits.filter(h => h.id !== habitId);
+      saveState();
+      renderHabitGrid();
+      renderDashboardStats();
+      showToast('Habit deleted', 'info');
+    }
+
+    /* =========================================================================
+       7. LIVE SMOOTH MOMENTUM LINE CHART (RESPONSIVE HIDPI CANVAS)
+       ========================================================================= */
+    function getDailyPercentages() {
+      const totalHabits = appState.habits.length;
+      const pcts = [];
+      for (let d = 0; d < 30; d++) {
+        if (totalHabits === 0) {
+          pcts.push(0);
+        } else {
+          let done = 0;
+          appState.habits.forEach(h => { if (h.days[d]) done++; });
+          pcts.push(Math.round((done / totalHabits) * 100));
+        }
+      }
+      return pcts;
+    }
+
+    function drawMomentumChart() {
+      const canvas = document.getElementById('momentumChart');
+      const container = document.getElementById('chartContainer');
+      if (!canvas || !container || container.clientWidth === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      const pad = { top: 18, right: 16, bottom: 28, left: 38 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+
+      const data = getDailyPercentages();
+
+      // Horizontal Gridlines & Y-Axis Labels (0%, 25%, 50%, 75%, 100%)
+      ctx.font = '500 10px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+
+      [0, 25, 50, 75, 100].forEach(val => {
+        const y = pad.top + plotH - (val / 100) * plotH;
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+        ctx.lineWidth = 1;
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + plotW, y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.fillText(`${val}%`, pad.left - 8, y);
+      });
+
+      // Compute Points
+      const points = data.map((val, i) => ({
+        x: pad.left + (i / 29) * plotW,
+        y: pad.top + plotH - (val / 100) * plotH,
+        val,
+        day: i + 1
+      }));
+
+      // X-Axis Labels (Day 1, 5, 10, 15, 20, 25, 30)
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#64748b';
+      [0, 4, 9, 14, 19, 24, 29].forEach(idx => {
+        ctx.fillText(`D${idx + 1}`, points[idx].x, pad.top + plotH + 10);
+      });
+
+      // Helper to trace smooth Catmull-Rom / quadratic spline
+      function traceCurve() {
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 0; i < points.length - 1; i++) {
+          const xc = (points[i].x + points[i + 1].x) / 2;
+          const yc = (points[i].y + points[i + 1].y) / 2;
+          ctx.quadraticCurveTo(points[i].x, points[i].y, xc, yc);
+        }
+        const last = points[points.length - 1];
+        ctx.lineTo(last.x, last.y);
+      }
+
+      // Gradient Area Fill
+      const areaGrad = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotH);
+      areaGrad.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
+      areaGrad.addColorStop(0.65, 'rgba(99, 102, 241, 0.12)');
+      areaGrad.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
+      ctx.beginPath();
+      traceCurve();
+      ctx.lineTo(points[points.length - 1].x, pad.top + plotH);
+      ctx.lineTo(points[0].x, pad.top + plotH);
+      ctx.closePath();
+      ctx.fillStyle = areaGrad;
+      ctx.fill();
+
+      // Glowing Line Stroke
+      const lineGrad = ctx.createLinearGradient(pad.left, 0, pad.left + plotW, 0);
+      lineGrad.addColorStop(0, '#6366f1');
+      lineGrad.addColorStop(0.5, '#10b981');
+      lineGrad.addColorStop(1, '#34d399');
+
+      ctx.beginPath();
+      traceCurve();
+      ctx.strokeStyle = lineGrad;
+      ctx.lineWidth = 2.6;
+      ctx.shadowColor = 'rgba(16, 185, 129, 0.45)';
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Subtle dots for non-zero points & active hover indicator
+      points.forEach((pt, idx) => {
+        if (pt.val > 0 || idx === chartHoverDayIndex) {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, idx === chartHoverDayIndex ? 5 : 2.8, 0, Math.PI * 2);
+          ctx.fillStyle = idx === chartHoverDayIndex ? '#ffffff' : '#34d399';
+          ctx.fill();
+          if (idx === chartHoverDayIndex) {
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+          }
+        }
+      });
+
+      // Vertical hover guide
+      if (chartHoverDayIndex !== null && points[chartHoverDayIndex]) {
+        const pt = points[chartHoverDayIndex];
+        ctx.beginPath();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.moveTo(pt.x, pad.top);
+        ctx.lineTo(pt.x, pad.top + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    function setupChartInteractions() {
+      const canvas = document.getElementById('momentumChart');
+      const infoEl = document.getElementById('chartHoverInfo');
+
+      function handlePointer(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        const padLeft = 38;
+        const padRight = 16;
+        const plotW = rect.width - padLeft - padRight;
+        const relX = clientX - rect.left - padLeft;
+        const ratio = Math.max(0, Math.min(1, relX / plotW));
+        const dayIdx = Math.round(ratio * 29);
+
+        chartHoverDayIndex = dayIdx;
+        const data = getDailyPercentages();
+        infoEl.textContent = `Day ${dayIdx + 1}: ${data[dayIdx]}% habits completed`;
+        drawMomentumChart();
+      }
+
+      canvas.addEventListener('mousemove', e => handlePointer(e.clientX));
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches.length) handlePointer(e.touches[0].clientX);
+      }, { passive: true });
+      canvas.addEventListener('touchmove', e => {
+        if (e.touches.length) handlePointer(e.touches[0].clientX);
+      }, { passive: true });
+      canvas.addEventListener('mouseleave', () => {
+        chartHoverDayIndex = null;
+        infoEl.textContent = 'Hover or tap chart for daily stats';
+        drawMomentumChart();
+      });
+
+      window.addEventListener('resize', () => {
+        if (appState.activeTab === 'habits') {
+          drawMomentumChart();
+        }
+      });
+    }
+
+    /* =========================================================================
+       8. CONFIRMATION MODAL & RESET ACTIONS (NO NATIVE ALERT/CONFIRM)
+       ========================================================================= */
+    function openConfirmModal(actionType) {
+      pendingConfirmAction = actionType;
+      const titleEl = document.getElementById('confirmTitle');
+      const msgEl = document.getElementById('confirmMessage');
+      const modal = document.getElementById('confirmModal');
+
+      if (actionType === 'resetCheckboxes') {
+        titleEl.textContent = 'Reset Daily Checkboxes?';
+        msgEl.textContent = `This will uncheck all completed time blocks in your ${appState.scheduleMode === 'weekday' ? 'Weekday' : 'Weekend'} schedule so you can start fresh.`;
+      } else if (actionType === 'clearGrid') {
+        titleEl.textContent = 'Reset 30-Day Habit Ticks?';
+        msgEl.textContent = 'This will clear all checkmarks across Days 1–30 while keeping your list of habits intact.';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      pendingConfirmAction = null;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('confirmActionBtn').addEventListener('click', () => {
+      if (pendingConfirmAction === 'resetCheckboxes') {
+        appState.schedules[appState.scheduleMode].forEach(b => b.done = false);
+        saveState();
+        renderTimetable();
+        renderDashboardStats();
+        showToast('Daily checkboxes reset');
+      } else if (pendingConfirmAction === 'clearGrid') {
+        appState.habits.forEach(h => h.days = Array(30).fill(false));
+        saveState();
+        renderHabitGrid();
+        renderDashboardStats();
+        showToast('30-day grid cleared');
+      }
+      closeConfirmModal();
+    });
+
+    /* =========================================================================
+       9. EXPORT CSV (SCHEDULE + 30-DAY HABIT MATRIX)
+       ========================================================================= */
+    function exportCSV() {
+      try {
+        const rows = [];
+        const modeLabel = appState.scheduleMode === 'weekday' ? 'Weekday' : 'Weekend';
+
+        // Section 1: Daily Time Table
+        rows.push([`DAILY TIME TABLE (${modeLabel.toUpperCase()})`]);
+        rows.push(['Done', 'Time Slot', 'Task / Activity', 'Category', 'Duration']);
+        (appState.schedules[appState.scheduleMode] || []).forEach(b => {
+          rows.push([
+            b.done ? 'Yes' : 'No',
+            b.time,
+            b.task,
+            b.category,
+            b.duration
+          ]);
+        });
+
+        rows.push([]);
+
+        // Section 2: 30-Day Habit Matrix
+        rows.push(['30-DAY CONSISTENCY GRID']);
+        const dayHeaders = Array.from({ length: 30 }, (_, i) => `Day ${i + 1}`);
+        rows.push(['Habit', ...dayHeaders, 'Completion %']);
+
+        appState.habits.forEach(h => {
+          const done = h.days.filter(Boolean).length;
+          const pct = Math.round((done / 30) * 100) + '%';
+          rows.push([
+            h.name,
+            ...h.days.map(v => v ? '1' : '0'),
+            pct
+          ]);
+        });
+
+        const csvString = rows
+          .map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+          .join('\n');
+
+        const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const dateStamp = new Date().toISOString().slice(0, 10);
+        link.setAttribute('href', url);
+        link.setAttribute('download', `Daily-Time-Habit-Matrix-${dateStamp}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        showToast('Exported CSV successfully');
+      } catch (err) {
+        console.error('CSV export error:', err);
+        showToast('Failed to export CSV', 'info');
+      }
+    }
+
+    /* =========================================================================
+       10. INITIALIZATION
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderHeaderDate();
+      updateModeButtons();
+      renderTimetable();
+      renderHabitGrid();
+      renderDashboardStats();
+      setupChartInteractions();
+      switchTab(appState.activeTab || 'timetable');
+    });
+  </script>
+</body>
+</html>
+```
